@@ -214,10 +214,13 @@ async function catalogo() {
 
 /* ---------- Servidor ---------- */
 const TIPOS = { ".html": "text/html; charset=utf-8", ".css": "text/css; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".svg": "image/svg+xml", ".png": "image/png", ".jpg": "image/jpeg", ".webp": "image/webp", ".ico": "image/x-icon", ".xml": "application/xml; charset=utf-8", ".txt": "text/plain; charset=utf-8", ".json": "application/json; charset=utf-8", ".webmanifest": "application/manifest+json" };
-const CABECERAS = { "X-Content-Type-Options": "nosniff", "Referrer-Policy": "strict-origin-when-cross-origin", "X-Frame-Options": "DENY" };
+const CABECERAS = { "X-Content-Type-Options": "nosniff", "Referrer-Policy": "strict-origin-when-cross-origin", "X-Frame-Options": "DENY", "Permissions-Policy": "geolocation=(), microphone=(), camera=(), payment=()",
+  ...(process.env.RAILWAY_ENVIRONMENT ? { "Strict-Transport-Security": "max-age=31536000" } : {}) };
 
 const servidor = http.createServer(async (req, res) => {
-  const url = new URL(req.url, "http://x"), ruta = decodeURIComponent(url.pathname);
+  let url, ruta;
+  // Una dirección mal armada (ej: "%E0%A4%A") antes tiraba el sitio entero: ahora se contesta 400 y sigue.
+  try { url = new URL(req.url, "http://x"); ruta = decodeURIComponent(url.pathname); } catch { res.writeHead(400); return res.end(); }
   try {
     // La dirección principal es ventastore.store: www lleva ahí
     if ((req.headers.host || "").toLowerCase().startsWith("www.ventastore.store")) { res.writeHead(301, { Location: "https://ventastore.store" + req.url }); return res.end(); }
@@ -234,7 +237,7 @@ const servidor = http.createServer(async (req, res) => {
     if (["/catalogo", "/catalog", "/productos"].includes(ruta)) { res.writeHead(301, { Location: "/#catalogo" }); return res.end(); }
     if (ruta === "/invertir") { res.writeHead(301, { Location: "/#invertir" }); return res.end(); }
     let archivo = path.normalize(path.join(PUB, ruta === "/" ? "index.html" : ruta));
-    if (!archivo.startsWith(PUB) || !fs.existsSync(archivo) || fs.statSync(archivo).isDirectory()) archivo = path.join(PUB, "index.html");
+    if (!(archivo === PUB || archivo.startsWith(PUB + path.sep)) || !fs.existsSync(archivo) || fs.statSync(archivo).isDirectory()) archivo = path.join(PUB, "index.html");
     // HTML, estilos y código se revisan siempre (cambian con cada versión); imágenes, un día.
     const ext = path.extname(archivo), largo = [".html", ".css", ".js"].includes(ext) ? "no-cache" : "public, max-age=86400";
     res.writeHead(200, { ...CABECERAS, "Content-Type": TIPOS[ext] || "application/octet-stream", "Cache-Control": largo });
@@ -242,5 +245,7 @@ const servidor = http.createServer(async (req, res) => {
   } catch (e) { console.error(e); if (!res.headersSent) res.writeHead(500); res.end("Error"); }
 });
 
+process.on("unhandledRejection", e => console.error("Error sin atrapar:", e));
+process.on("uncaughtException", e => { console.error("Error grave, reinicio:", e); process.exit(1); });
 if (require.main === module) servidor.listen(PUERTO, () => console.log("Sitio de Venta Store en el puerto " + PUERTO));
 module.exports = { prolijo, csv, catalogo, usados };
