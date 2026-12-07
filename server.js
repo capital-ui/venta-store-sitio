@@ -75,7 +75,7 @@ function fotoDe(nombre, color) {
   else if (/switch 2/.test(n)) k = "switch-2";
   else if (/ray-?ban|meta/.test(n)) k = "rayban-meta";
   if (k && color && FOTOS.has(k + "-" + color)) k += "-" + color;
-  return k && FOTOS.has(k) ? "/productos/" + k + ".webp?v=1" : null;
+  return k && FOTOS.has(k) ? "/productos/" + k + ".webp?v=2" : null;
 }
 
 /* ---------- Nombres prolijos y datos de cada equipo (la planilla queda como está) ---------- */
@@ -200,13 +200,13 @@ async function catalogo() {
   for (const p of datos.productos) {
     const m = /^\/productos\/([a-z0-9-]+)\.webp/.exec(p.imagen || ""); if (!m) continue;
     const n = vistas[m[1]] = (vistas[m[1]] || 0) + 1;
-    if (n > 1 && FOTOS.has(m[1] + "-" + n)) p.imagen = "/productos/" + m[1] + "-" + n + ".webp?v=1";
+    if (n > 1 && FOTOS.has(m[1] + "-" + n)) p.imagen = "/productos/" + m[1] + "-" + n + ".webp?v=2";
   }
   // Un solo Apple Watch en rosa para que se vea la opción (el primer Series 11, o el primer Series); si la planilla dice "rosa", manda la planilla
   const series = datos.productos.filter(p => /^Apple Watch Series/.test(p.nombre));
   if (series.length && !series.some(p => /watch-series-pink/.test(p.imagen))) {
     const uno = series.find(p => /Series 11/.test(p.nombre) && /^\/productos\/watch-series\.webp/.test(p.imagen)) || series.find(p => /^\/productos\/watch-series\.webp/.test(p.imagen));
-    if (uno && FOTOS.has("watch-series-pink")) uno.imagen = "/productos/watch-series-pink.webp?v=1";
+    if (uno && FOTOS.has("watch-series-pink")) uno.imagen = "/productos/watch-series-pink.webp?v=2";
   }
   cache = { hasta: Date.now() + MINUTOS * 60e3, datos };
   return datos;
